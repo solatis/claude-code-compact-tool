@@ -23,12 +23,20 @@ function inSubagent(e: { agentId?: string }): boolean {
 }
 
 /**
- * Returns the id of a turn that starts in the main conversation, or null for
- * a turn of a subagent.
+ * Returns the id of the running main turn after a turn starts: the new turn's
+ * id for a main turn, and the id held before for a turn of a subagent.
  */
-export function mainTurnId(e: { turnId: string; agentId?: string }): string | null {
+export function runningTurnAfterStart(e: { turnId: string; agentId?: string }, running: string | null): string | null {
   // A subagent's turn is not the turn that the abort must end.
-  return inSubagent(e) ? null : e.turnId
+  return inSubagent(e) ? running : e.turnId
+}
+
+/**
+ * Returns the id of the running main turn after a turn ends: null when the
+ * running main turn ended, and the id held before for any other turn.
+ */
+export function runningTurnAfterEnd(e: { turnId: string }, running: string | null): string | null {
+  return e.turnId === running ? null : running
 }
 
 /**

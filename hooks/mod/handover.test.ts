@@ -1,17 +1,29 @@
 import { describe, expect, test } from 'claude-code/testing'
-import { handoverToSwap, mainTurnId, readHandover, type PendingHandover } from './handover'
+import { handoverToSwap, readHandover, runningTurnAfterEnd, runningTurnAfterStart, type PendingHandover } from './handover'
 
 // A handover stored in turn t1, for the rows that need one waiting.
 const stored = readHandover({ handover: 'run step 1' }, 't1', null) as PendingHandover
 
-describe('mainTurnId', () => {
+describe('runningTurnAfterStart', () => {
   const rows = [
-    { name: 'keeps the id of a main turn', e: { turnId: 't1' }, expected: 't1' },
-    { name: 'skips a turn of a subagent', e: { turnId: 't2', agentId: 'a1' }, expected: null },
+    { name: 'takes the id of a main turn', e: { turnId: 't2' }, running: 't1', expected: 't2' },
+    { name: 'keeps the id held before for a turn of a subagent', e: { turnId: 't2', agentId: 'a1' }, running: 't1', expected: 't1' },
   ]
   for (const row of rows) {
     test(row.name, () => {
-      expect(mainTurnId(row.e)).toBe(row.expected)
+      expect(runningTurnAfterStart(row.e, row.running)).toBe(row.expected)
+    })
+  }
+})
+
+describe('runningTurnAfterEnd', () => {
+  const rows = [
+    { name: 'clears the id when the running main turn ends', turnId: 't1', running: 't1', expected: null },
+    { name: 'keeps the id when another turn ends', turnId: 't2', running: 't1', expected: 't1' },
+  ]
+  for (const row of rows) {
+    test(row.name, () => {
+      expect(runningTurnAfterEnd({ turnId: row.turnId }, row.running)).toBe(row.expected)
     })
   }
 })

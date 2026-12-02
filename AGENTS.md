@@ -11,7 +11,7 @@ starts the next turn from that handover.
 | `.claude-plugin/plugin.json`      | the plugin manifest                                                        |
 | `.claude-plugin/marketplace.json` | the marketplace manifest; this repository is its own marketplace           |
 | `hooks/hooks.json`                | names the hooks module                                                     |
-| `hooks/mod/handover.ts`           | the decisions of a call: which turn is main, refuse or store, when to swap |
+| `hooks/mod/handover.ts`           | the decisions: the running main turn, refuse or store a call, when to swap |
 | `hooks/mod/register.ts`           | the hooks and the module state; the only file that calls Claude Code       |
 | `hooks/mod/handover.test.ts`      | the unit tests of `handover.ts`                                            |
 
