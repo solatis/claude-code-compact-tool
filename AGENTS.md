@@ -1,8 +1,9 @@
 # compact-tool
 
-A Claude Code plugin. Its hooks module registers the `compact` tool, which
-replaces the conversation with a handover prompt that Claude writes, and
-starts the next turn from that handover.
+A Claude Code plugin. Its hooks module, a TypeScript file that Claude Code
+loads into a session to hook its events, registers the `compact` tool. The
+tool replaces the conversation with a handover prompt that Claude writes, and
+starts the next turn from that handover. This replacement is called the swap.
 
 ## Layout
 
@@ -24,13 +25,15 @@ starts the next turn from that handover.
   checkout.
 
 The repository tracks no `package.json` and no `tsconfig.json`. The validator
-type-checks the module itself, and the `tsconfig.json` and
-`.claude-plugin/types/` that it writes stay out of git.
+type-checks the module itself and writes a `tsconfig.json`, which the root
+`.gitignore` leaves out, and `.claude-plugin/types/`, which leaves itself out
+with a `.gitignore` of its own.
 
 ## Conventions
 
-- A hooks module passes `$` only to functions declared at the top of its
-  file. The validator enforces this.
+- Each hook gets `$`, the object through which it calls Claude Code. The
+  module passes `$` only to functions declared at the top level of its file,
+  not inside another function. The validator enforces this.
 - Decisions are pure functions in `handover.ts`, and `register.ts` only
   passes events to them, keeps the state and calls Claude Code.
 
@@ -40,17 +43,18 @@ The tool bypasses Claude Code's own compaction: it neither summarizes nor
 calls `/compact`. Claude writes the handover, and the handover is all that
 the next turn reads. Claude Code swaps a conversation only between turns, so
 the tool ends its own turn with `$.turn.abort`, and the `turn.complete` hook
-loads an empty conversation and submits the handover. Claude Code lets a
-plugin swap the conversation only in a session that the terminal draws, so
-the tool is offered only there.
+loads an empty conversation and submits the handover. Claude Code refuses to
+load a conversation for a plugin unless the session runs in a terminal, so
+the module registers the tool only in such a session.
 
-The unit tests cover only the decisions. `claude plugin test` runs no engine
-beneath the plugin, so the abort, the load and the submit are checked in a
+The unit tests cover only the decisions. `claude plugin test` loads the plugin
+without Claude Code itself running beneath it, so the abort, the load and the submit are checked in a
 live session.
 
 ## Documentation strategy
 
-- A reason about one line is a comment at that line, and the approach of a
-  function is the walkthrough at the top of its body.
+- A reason about one line is a comment at that line. A function whose steps
+  need explaining opens its body with a comment that lists the steps by
+  number, and each step is marked by its number where it begins.
 - What holds across the files of this repository goes into this file.
 - How to install and use the tool goes into `README.md`.
