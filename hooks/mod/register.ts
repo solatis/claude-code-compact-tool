@@ -68,9 +68,9 @@ async function swapToHandover($: EngineInterface, h: Handover): Promise<void> {
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     const r = await next(e)
-    // A session without a surface, such as `claude -p`, cannot swap its
-    // conversation, so the tool is not offered there.
-    if ((await $.session.surface()) !== null) {
+    // Claude Code swaps the conversation only for a session that the terminal
+    // draws, so the tool is not offered in `claude -p` or in an app alone.
+    if ((await $.session.surfaces()).includes('terminal')) {
       // Registering rejects until the session binds, which it has after next().
       const t = await $.tool.register({ name: 'compact', description: DESCRIPTION, inputSchema: INPUT_SCHEMA })
       toolName = t.tool

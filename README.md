@@ -37,8 +37,9 @@ stage:
 
 - The tool works only in the main conversation. A call from a subagent is
   refused.
-- The tool is not offered in `claude -p`, because a non-interactive session
-  does not let a plugin swap its conversation.
+- The tool is offered only in a session that runs in a terminal. Claude Code
+  lets a plugin swap the conversation only there, so `claude -p` and a
+  session in the desktop app or an IDE alone do not get the tool.
 - The handover reaches Claude as a new prompt from the plugin, not as the
   result of the tool call. Context that other plugins add to every prompt is
   added to it too.

@@ -39,8 +39,9 @@ The tool bypasses Claude Code's own compaction: it neither summarizes nor
 calls `/compact`. Claude writes the handover, and the handover is all that
 the next turn reads. Claude Code swaps a conversation only between turns, so
 the tool ends its own turn with `$.turn.abort`, and the `turn.complete` hook
-loads an empty conversation and submits the handover. `claude -p` does not
-let a plugin swap its conversation, so the tool is not offered there.
+loads an empty conversation and submits the handover. Claude Code lets a
+plugin swap the conversation only in a session that the terminal draws, so
+the tool is offered only there.
 
 The unit tests cover only the decisions. `claude plugin test` runs no engine
 beneath the plugin, so the abort, the load and the submit are checked in a
