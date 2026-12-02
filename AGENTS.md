@@ -24,16 +24,18 @@ starts the next turn from that handover. This replacement is called the swap.
 - `claude --plugin-dir .` runs a session with the plugin loaded from this
   checkout.
 
-The repository tracks no `package.json` and no `tsconfig.json`. The validator
-type-checks the module itself and writes a `tsconfig.json`, which the root
-`.gitignore` leaves out, and `.claude-plugin/types/`, which leaves itself out
-with a `.gitignore` of its own.
+The repository tracks no `package.json` and no `tsconfig.json`, because the
+validator type-checks the module itself. The validator writes two things
+into the checkout. Its `tsconfig.json` is listed in the root `.gitignore`.
+Its folder `.claude-plugin/types/` holds a `.gitignore` that excludes the
+whole folder.
 
 ## Conventions
 
 - Each hook gets `$`, the object through which it calls Claude Code. The
-  module passes `$` only to functions declared at the top level of its file,
-  not inside another function. The validator enforces this.
+  validator lists every call that the module makes on `$`, and it follows
+  `$` only into functions declared at the top level of the file. It fails a
+  module that passes `$` to any other function.
 - Decisions are pure functions in `handover.ts`, and `register.ts` only
   passes events to them, keeps the state and calls Claude Code.
 
@@ -48,8 +50,10 @@ load a conversation for a plugin unless the session runs in a terminal, so
 the module registers the tool only in such a session.
 
 The unit tests cover only the decisions. `claude plugin test` loads the plugin
-without Claude Code itself running beneath it, so the abort, the load and the submit are checked in a
-live session.
+without Claude Code itself running beneath it, so the abort, the load and the
+submit are checked by hand before a change merges: run `claude --plugin-dir .`,
+tell Claude a word, ask it to call the tool with a handover that asks for that
+word, and check that the next turn does not know it.
 
 ## Documentation strategy
 
