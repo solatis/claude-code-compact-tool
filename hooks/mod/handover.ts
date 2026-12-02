@@ -17,13 +17,18 @@ export type PendingHandover = { readonly handover: Handover; readonly turnId: st
 /** Why a call of the tool is refused, as the model reads it. */
 export type Refusal = { readonly deny: string }
 
+/** Checks whether an event comes from a subagent: Claude Code marks those with an agentId. */
+function inSubagent(e: { agentId?: string }): boolean {
+  return e.agentId !== undefined
+}
+
 /**
  * Returns the id of a turn that starts in the main conversation, or null for
  * a turn of a subagent.
  */
 export function mainTurnId(e: { turnId: string; agentId?: string }): string | null {
   // A subagent's turn is not the turn that the abort must end.
-  return e.agentId === undefined ? e.turnId : null
+  return inSubagent(e) ? null : e.turnId
 }
 
 /**
@@ -37,7 +42,7 @@ export function readHandover(
 ): PendingHandover | Refusal {
   // The swap empties the main conversation, so a call from a subagent would
   // discard the conversation of its parent.
-  if (e.agentId !== undefined) {
+  if (inSubagent(e)) {
     return { deny: 'The compact tool works only in the main conversation, not in a subagent.' }
   }
   // The abort names the running turn, and its id is unknown when the plugin
