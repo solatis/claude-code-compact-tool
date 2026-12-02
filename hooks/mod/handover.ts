@@ -8,18 +8,18 @@
 declare const checked: unique symbol
 
 /**
- * The text that replaces the conversation, which readHandover builds after
- * checking that the text holds more than whitespace.
+ * Holds the text that replaces the conversation. readHandover builds one
+ * after it checks that the text is not blank.
  */
 export type Handover = { readonly text: string } & { readonly [checked]: true }
 
-/** A handover waiting for the end of the main turn it was stored in. */
+/** Pairs a handover with the main turn whose end swaps it in. */
 export type PendingHandover = { readonly handover: Handover; readonly turnId: string }
 
-/** Why a call of the tool is refused, as the model reads it. */
+/** Carries the reason that the model reads when its call is refused. */
 export type Refusal = { readonly deny: string }
 
-/** Checks whether an event comes from a subagent: Claude Code marks those with an agentId. */
+/** Checks whether an event comes from a subagent. Claude Code marks those with an agentId. */
 function inSubagent(e: { agentId?: string }): boolean {
   return e.agentId !== undefined
 }
@@ -45,8 +45,8 @@ export function runningTurnAfterEnd(e: { turnId: string }, running: string | nul
 }
 
 /**
- * Decides what a call of the compact tool does: it stores the handover with
- * the id of the turn that the call ends, or it refuses the call. It refuses a
+ * Decides what a call of the compact tool does. It stores the handover with
+ * the id of the turn that the call ends, or refuses the call. It refuses a
  * call from a subagent, a call while no main turn is known, a second call in
  * a turn that already stored a handover, and a handover with no text. The
  * model reads the refusal of the first check that fails.
@@ -69,9 +69,7 @@ export function readHandover(
   // A response of the model may hold several calls of the tool. The first
   // call already told the model that its handover is stored, so a second call
   // of the same turn is refused instead of replacing it.
-  // A handover of an earlier turn still waits only when the end of that turn
-  // never reached this module, such as when Claude Code skipped its hook, and
-  // then the new call replaces it.
+  // A handover of an earlier turn that still waits is replaced.
   if (pending !== null && pending.turnId === runningTurnId) {
     return { deny: 'A handover is already stored for this turn, and this turn is ending.' }
   }
