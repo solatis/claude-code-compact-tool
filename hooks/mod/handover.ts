@@ -1,0 +1,54 @@
+// Decides what a call of the compact tool does, from the events the hooks
+// module passes in. Nothing here talks to Claude Code.
+
+// No code outside this file can name this symbol, so only readHandover
+// can build a Handover.
+declare const checked: unique symbol
+
+/**
+ * The text that replaces the conversation. Only readHandover builds one,
+ * after checking that the text holds more than whitespace.
+ */
+export type Handover = { readonly text: string } & { readonly [checked]: true }
+
+/** A handover waiting for the end of the main turn it was stored in. */
+export type PendingHandover = { readonly handover: Handover; readonly turnId: string }
+
+/** Why a call of the tool is refused, as the model reads it. */
+export type Refusal = { readonly deny: string }
+
+/**
+ * Returns the id of a turn that starts in the main conversation, or null for
+ * a turn of a subagent.
+ */
+export function mainTurnId(e: { turnId: string; agentId?: string }): string | null {
+  // A subagent's turn is not the turn that the abort must end.
+  return e.agentId === undefined ? e.turnId : null
+}
+
+/**
+ * Decides a call of the compact tool: the handover to store with the turn it
+ * ends, or a refusal. Refuses a call from a subagent, a call while no main
+ * turn is known, and a handover with no text.
+ */
+export function readHandover(
+  e: { agentId?: string; handover?: unknown },
+  runningTurnId: string | null,
+): PendingHandover | Refusal {
+  // The swap empties the main conversation, so a call from a subagent would
+  // discard the conversation of its parent.
+  if (e.agentId !== undefined) {
+    return { deny: 'The compact tool works only in the main conversation, not in a subagent.' }
+  }
+  // The abort names the running turn, and its id is unknown when the plugin
+  // loaded after the turn began.
+  if (runningTurnId === null) {
+    return { deny: 'The compact tool does not know the running turn yet. Call it again.' }
+  }
+  // A blank handover would leave a conversation with nothing in it. The same
+  // check refuses a missing handover and one that is not a string.
+  if (typeof e.handover !== 'string' || e.handover.trim() === '') {
+    return { deny: 'The handover must hold the text that the next turn starts from.' }
+  }
+  return { handover: { text: e.handover } as Handover, turnId: runningTurnId }
+}
