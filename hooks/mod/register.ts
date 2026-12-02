@@ -2,7 +2,7 @@
 // out its calls. The decisions live in handover.ts.
 
 import type { EngineInterface, Register } from 'claude-code'
-import { handoverToSwap, mainTurnId, readHandover, type Handover, type PendingHandover } from './handover'
+import { handoverToSwap, readHandover, runningTurnAfterEnd, runningTurnAfterStart, type Handover, type PendingHandover } from './handover'
 
 /** What the model reads when it decides whether to call the tool. */
 const DESCRIPTION = [
@@ -24,10 +24,15 @@ const INPUT_SCHEMA = {
   required: ['handover'],
 }
 
-// The state lives from the start of a main turn, or from a call of the tool,
-// to the end of that turn, in the process of this one session.
+// Claude Code runs one instance of this module per session process, so the
+// state of the session lives here. The store of Claude Code would keep it
+// across processes, where a handover for a turn that no longer runs must not
+// survive.
+// The full name of the tool, set at session start for the whole session.
 let toolName: string | null = null
+// The running main turn, from its start to its end.
 let runningTurnId: string | null = null
+// The handover of a call, from the call to the end of its turn.
 let pendingHandover: PendingHandover | null = null
 
 /**
@@ -89,7 +94,7 @@ export const register: Register = (on) => {
   })
 
   on('turn.start', async (_$, e, next) => {
-    runningTurnId = mainTurnId(e) ?? runningTurnId
+    runningTurnId = runningTurnAfterStart(e, runningTurnId)
     return next(e)
   })
 
@@ -115,12 +120,13 @@ export const register: Register = (on) => {
   on('turn.complete', async ($, e, next) => {
     const r = await next(e)
     const h = handoverToSwap(pendingHandover, e)
-    if (e.turnId === runningTurnId) runningTurnId = null
+    runningTurnId = runningTurnAfterEnd(e, runningTurnId)
     if (h !== null) {
       pendingHandover = null
       // Not awaited: the submit resolves only once the next turn has started,
-      // and that turn starts after this hook returns.
-      void swapToHandover($, h)
+      // and that turn starts after this hook returns. A failure to hand the
+      // handover back still reaches the person as a toast.
+      void swapToHandover($, h).catch((err) => $.ui.toast(`compact-tool lost the handover: ${String(err)}`))
     }
     return r
   })
