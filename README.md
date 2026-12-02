@@ -45,5 +45,5 @@ stage:
   added to it too.
 - The call ends the turn, so other tool calls in the same response are
   stopped. Claude should call the tool alone, as its last action.
-- When the swap fails, a toast shows the reason and the handover, and
-  nothing is submitted. Paste the handover to go on.
+- When the swap does not happen, the handover goes into the prompt box and a
+  toast says why. Send it to go on.
