@@ -31,7 +31,7 @@ describe('runningTurnAfterEnd', () => {
 describe('readHandover', () => {
   const storedRows = [
     { name: 'stores a handover with the running turn', running: 't1', pending: null, text: 'run step 2' },
-    { name: 'stores a handover in a turn after the one a handover was stored in', running: 't2', pending: stored, text: 'run step 3' },
+    { name: 'stores a handover while one of an earlier turn still waits', running: 't2', pending: stored, text: 'run step 3' },
   ]
   for (const row of storedRows) {
     test(row.name, () => {

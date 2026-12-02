@@ -1,5 +1,7 @@
 // Decides what a call of the compact tool does, from the events the hooks
-// module passes in. Nothing here talks to Claude Code.
+// module passes in. Nothing here talks to Claude Code. A main turn is a turn
+// of the main conversation, not of a subagent, and the tool ends it with an
+// abort when it stores a handover.
 
 // No code outside this file can name this symbol, so code elsewhere builds
 // a Handover only through readHandover or through a cast.
@@ -27,7 +29,8 @@ function inSubagent(e: { agentId?: string }): boolean {
  * id for a main turn, and the id held before for a turn of a subagent.
  */
 export function runningTurnAfterStart(e: { turnId: string; agentId?: string }, running: string | null): string | null {
-  // A subagent's turn is not the turn that the abort must end.
+  // The tool ends only a main turn, so a subagent's turn leaves the running
+  // main turn as it was.
   return inSubagent(e) ? running : e.turnId
 }
 
@@ -36,14 +39,17 @@ export function runningTurnAfterStart(e: { turnId: string; agentId?: string }, r
  * running main turn ended, and the id held before for any other turn.
  */
 export function runningTurnAfterEnd(e: { turnId: string }, running: string | null): string | null {
+  // A subagent's turn has an id of its own, so its end never matches the
+  // running main turn, and no agentId check is needed.
   return e.turnId === running ? null : running
 }
 
 /**
- * Decides a call of the compact tool: the handover to store with the turn it
- * ends, or a refusal. Refuses a call from a subagent, a call while no main
- * turn is known, a second call in a turn that already stored a handover, and
- * a handover with no text.
+ * Decides what a call of the compact tool does: it stores the handover with
+ * the id of the turn that the call ends, or it refuses the call. It refuses a
+ * call from a subagent, a call while no main turn is known, a second call in
+ * a turn that already stored a handover, and a handover with no text. The
+ * model reads the refusal of the first check that fails.
  */
 export function readHandover(
   e: { agentId?: string; handover?: unknown },
@@ -60,8 +66,10 @@ export function readHandover(
   if (runningTurnId === null) {
     return { deny: 'The compact tool loaded after this turn began, so it cannot end this turn. Call it again in a later turn.' }
   }
-  // The first call of a turn already ends it, and a second handover would
-  // replace the one the first call reported as stored.
+  // The first call already told the model that its handover is stored, so a
+  // second call of the same turn is refused instead of replacing it. A
+  // handover of an earlier turn was swapped in when that turn ended, so only
+  // one of this turn counts.
   if (pending !== null && pending.turnId === runningTurnId) {
     return { deny: 'A handover is already stored for this turn, and this turn is ending.' }
   }
@@ -75,7 +83,8 @@ export function readHandover(
 
 /**
  * Returns the handover to swap in when a turn ends, or null when no handover
- * waits for that turn.
+ * waits for that turn. The caller clears the pending handover once it swaps
+ * it in.
  */
 export function handoverToSwap(p: PendingHandover | null, e: { turnId: string }): Handover | null {
   // Only the end of the turn that the handover was stored in swaps, so the
