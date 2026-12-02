@@ -1,10 +1,10 @@
-// The hooks module of compact-tool: registers the compact tool and carries
-// out its calls. The decisions live in handover.ts.
+// This hooks module registers the compact tool and carries out its calls.
+// The decisions live in handover.ts.
 
 import type { EngineInterface, Register } from 'claude-code'
 import { handoverToSwap, readHandover, runningTurnAfterEnd, runningTurnAfterStart, type Handover, type PendingHandover } from './handover'
 
-/** What the model reads when it decides whether to call the tool. */
+/** The model reads this text when it decides whether to call the tool. */
 const DESCRIPTION = [
   'Compacts the conversation: replaces the whole conversation with the handover you write, and the next turn starts from the handover.',
   'Write into the handover everything the next turn needs, and the step it runs next.',
@@ -12,7 +12,7 @@ const DESCRIPTION = [
   'It works only in the main conversation, not in a subagent.',
 ].join(' ')
 
-/** The input of the tool: one required string, the handover. */
+/** The tool takes one required string, the handover. */
 const INPUT_SCHEMA = {
   type: 'object',
   properties: {
@@ -30,24 +30,27 @@ const INPUT_SCHEMA = {
 // its values after the process ends, and a handover for a turn that no
 // longer runs must not outlive the process.
 
-// The name that the model calls, `mcp__compact-tool__compact`: Claude Code
-// adds the prefix to the name given at registration. It is set at session
-// start for the whole session.
+// Holds the name that the model calls, `mcp__compact-tool__compact`, because
+// Claude Code adds a prefix to the name given at registration. It is set at
+// session start for the whole session.
 let toolName: string | null = null
-// The running main turn, from its start to its end.
+// Holds the id of the running main turn, from its start to its end.
 let runningTurnId: string | null = null
-// The handover of a call, from the call to the end of its turn.
+// Holds the handover of a call, from the call to the end of its turn.
 let pendingHandover: PendingHandover | null = null
 
 /**
  * Puts the handover in the prompt box, so the person can send it, and says
- * in a toast why the next turn did not start.
+ * in a toast why the next turn did not start. Where the box does not take
+ * the handover, the toast carries the handover itself.
  */
 async function handBackToPerson($: EngineInterface, h: Handover, reason: string): Promise<void> {
-  // A toast cuts long text and goes away after a few seconds, so the
-  // handover itself goes into the prompt box, which keeps all of it.
-  await $.prompt.fill({ text: h.text })
-  await $.ui.toast(`compact-tool could not start the next turn (${reason}). The handover is in the prompt box.`)
+  // A toast shows only the first 2000 characters, for a few seconds, so the
+  // handover goes into the prompt box, which keeps all of it.
+  const f = await $.prompt.fill({ text: h.text })
+  // The box refuses the text while a dialog holds the keys.
+  const where = f.isFilled ? 'The handover is in the prompt box.' : `The handover:\n\n${h.text}`
+  await $.ui.toast(`compact-tool could not start the next turn (${reason}). ${where}`)
 }
 
 /**
@@ -110,7 +113,8 @@ export const register: Register = (on) => {
   // 1. At session start, we register the tool where the session can swap.
   // 2. At each turn start, we record the running main turn.
   // 3. At a call of the tool, we store the handover with that turn and abort
-  //    the turn.
+  //    the turn. Claude Code swaps a conversation only between turns, so the
+  //    tool ends its own turn, and the swap waits for that end.
   // 4. At the end of that turn, we take the stored handover and start the
   //    swap.
 
@@ -140,9 +144,9 @@ export const register: Register = (on) => {
 
   // 3. store the handover and abort the turn
   on('tool.call', async ($, e, next) => {
-    // This hook answers a call of the compact tool itself, and passes no such
-    // call on: nothing beneath it knows the tool, and Claude Code fails a call
-    // of a registered tool that no hook answers.
+    // This hook answers a call of the compact tool itself and passes no such
+    // call on. Nothing beneath this hook knows the tool, and Claude Code fails
+    // a call of a registered tool that no hook answers.
     if (e.tool !== toolName) return next(e)
     const d = readHandover(e, runningTurnId, pendingHandover)
     if ('deny' in d) return d
@@ -169,9 +173,10 @@ export const register: Register = (on) => {
     runningTurnId = runningTurnAfterEnd(e, runningTurnId)
     if (h !== null) {
       pendingHandover = null
-      // Not awaited: the submit resolves only once the next turn has started,
-      // and that turn starts after this hook returns. A failure to hand the
-      // handover back still reaches the person as a toast.
+      // The hook does not wait for the swap, because the submit resolves only
+      // once the next turn has started, and that turn starts after this hook
+      // returns. A failure to hand the handover back still reaches the person
+      // as a toast.
       void swapToHandover($, h).catch((err) => $.ui.toast(`compact-tool lost the handover: ${String(err)}`))
     }
     return r
