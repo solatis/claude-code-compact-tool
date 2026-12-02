@@ -46,6 +46,9 @@ stage:
   added to it too.
 - The call ends the turn, so other tool calls in the same response are
   stopped. Claude should call the tool alone, as its last action.
-- The conversation is not replaced when another plugin vetoes it, when the
-  person stopped the session, or when Claude Code refuses it. The handover
-  then goes into the prompt box, and a toast says why. Send it to go on.
+- The next turn may not start. When another plugin vetoes the swap, or
+  Claude Code refuses to load the new conversation, the old conversation
+  stays. When the person stopped the session with Esc, the conversation is
+  emptied, but Claude Code does not take the handover as a prompt. In each
+  case the handover goes into the prompt box, and a toast says why. Send it
+  to go on.
