@@ -1,13 +1,13 @@
 // Decides what a call of the compact tool does, from the events the hooks
 // module passes in. Nothing here talks to Claude Code.
 
-// No code outside this file can name this symbol, so only readHandover
-// can build a Handover.
+// No code outside this file can name this symbol, so code elsewhere builds
+// a Handover only through readHandover or through a cast.
 declare const checked: unique symbol
 
 /**
- * The text that replaces the conversation. Only readHandover builds one,
- * after checking that the text holds more than whitespace.
+ * The text that replaces the conversation, which readHandover builds after
+ * checking that the text holds more than whitespace.
  */
 export type Handover = { readonly text: string } & { readonly [checked]: true }
 
