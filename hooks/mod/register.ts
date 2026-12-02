@@ -85,12 +85,19 @@ export const register: Register = (on) => {
 
   on('tool.call', async ($, e, next) => {
     if (e.tool !== toolName) return next(e)
-    const d = readHandover(e, runningTurnId)
+    const d = readHandover(e, runningTurnId, pendingHandover)
     if ('deny' in d) return d
     // The handover is stored before the abort, so the turn.complete hook that
     // the abort brings finds it.
     pendingHandover = d
-    await $.turn.abort({ turnId: d.turnId })
+    try {
+      await $.turn.abort({ turnId: d.turnId })
+    } catch (err) {
+      // Without the abort the turn goes on, so the stored handover would
+      // replace the conversation at a turn end that the model did not ask for.
+      pendingHandover = null
+      return { deny: `The compact tool could not end this turn: ${String(err)}` }
+    }
     // The abort stops the turn, so the model may never read this result.
     return { result: 'The handover is stored. This turn ends now, and the handover replaces the conversation.' }
   })
