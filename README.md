@@ -16,12 +16,12 @@ keeps working as before.
 /plugin install compact-tool@compact-tool
 ```
 
-It needs a Claude Code that runs hooks modules. It was checked on Claude Code
+It needs a Claude Code that loads hooks modules, the TypeScript files with which a plugin hooks the events of a session. It was checked on Claude Code
 2.1.334.
 
 ## Use
 
-The tool is `mcp__compact-tool__compact`. It takes one input, `handover`: the
+Claude Code names the tool `mcp__compact-tool__compact`. It takes one input, `handover`: the
 prompt that the next turn starts from. Nothing else of the conversation
 survives, so the handover holds everything the next turn needs and says which
 step to run next.
@@ -37,13 +37,15 @@ stage:
 
 - The tool works only in the main conversation. A call from a subagent is
   refused.
-- The tool is offered only in a session that runs in a terminal. Claude Code
-  lets a plugin swap the conversation only there, so `claude -p` and a
-  session in the desktop app or an IDE alone do not get the tool.
+- The tool is offered only in a session that runs in a terminal, because
+  Claude Code lets a plugin replace the conversation only there. A
+  `claude -p` run, and a session that only the desktop app or an IDE shows,
+  do not get the tool.
 - The handover reaches Claude as a new prompt from the plugin, not as the
   result of the tool call. Context that other plugins add to every prompt is
   added to it too.
 - The call ends the turn, so other tool calls in the same response are
   stopped. Claude should call the tool alone, as its last action.
-- When the swap does not happen, the handover goes into the prompt box and a
-  toast says why. Send it to go on.
+- The conversation is not replaced when another plugin vetoes it, when the
+  person stopped the session, or when Claude Code refuses it. The handover
+  then goes into the prompt box, and a toast says why. Send it to go on.
