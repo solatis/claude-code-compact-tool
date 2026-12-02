@@ -1,0 +1,19 @@
+{
+  "name": "compact-tool",
+  "owner": {
+    "name": "Leon Mergen",
+    "url": "https://github.com/solatis"
+  },
+  "metadata": {
+    "description": "The compact-tool plugin for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "compact-tool",
+      "source": "./",
+      "description": "A tool that replaces the conversation with a handover prompt Claude writes.",
+      "version": "0.1.0",
+      "license": "MIT"
+    }
+  ]
+}

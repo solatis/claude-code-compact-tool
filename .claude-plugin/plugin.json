@@ -1,0 +1,9 @@
+{
+  "name": "compact-tool",
+  "version": "0.1.0",
+  "description": "Gives Claude a compact tool: Claude writes a handover prompt, and the conversation is replaced by it, so a long workflow continues in a fresh context at a moment it chooses.",
+  "author": { "name": "Leon Mergen", "url": "https://github.com/solatis" },
+  "repository": "https://github.com/solatis/claude-code-compact-tool",
+  "license": "MIT",
+  "keywords": ["compaction", "context", "handover", "workflow"]
+}
