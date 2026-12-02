@@ -1,0 +1,4 @@
+{
+  "description": "compact-tool: registers the compact tool, which replaces the conversation with a handover prompt that Claude writes.",
+  "modules": ["./mod/register.ts"]
+}
