@@ -66,10 +66,12 @@ export function readHandover(
   if (runningTurnId === null) {
     return { deny: 'The compact tool loaded after this turn began, so it cannot end this turn. Call it again in a later turn.' }
   }
-  // The first call already told the model that its handover is stored, so a
-  // second call of the same turn is refused instead of replacing it. A
-  // handover of an earlier turn was swapped in when that turn ended, so only
-  // one of this turn counts.
+  // A response of the model may hold several calls of the tool. The first
+  // call already told the model that its handover is stored, so a second call
+  // of the same turn is refused instead of replacing it.
+  // A handover of an earlier turn still waits only when the end of that turn
+  // never reached this module, such as when Claude Code skipped its hook, and
+  // then the new call replaces it.
   if (pending !== null && pending.turnId === runningTurnId) {
     return { deny: 'A handover is already stored for this turn, and this turn is ending.' }
   }
@@ -83,8 +85,8 @@ export function readHandover(
 
 /**
  * Returns the handover to swap in when a turn ends, or null when no handover
- * waits for that turn. The caller clears the pending handover once it swaps
- * it in.
+ * waits for that turn. The caller clears the pending handover when it takes
+ * the handover to swap in.
  */
 export function handoverToSwap(p: PendingHandover | null, e: { turnId: string }): Handover | null {
   // Only the end of the turn that the handover was stored in swaps, so the
