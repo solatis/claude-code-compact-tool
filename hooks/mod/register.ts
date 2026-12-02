@@ -24,10 +24,12 @@ const INPUT_SCHEMA = {
   required: ['handover'],
 }
 
-// Claude Code runs one instance of this module per session process, so the
-// state of the session lives here. The plugin store that Claude Code offers
-// (`$.store`) keeps its values after the process ends, and a handover for a
-// turn that no longer runs must not outlive the process.
+// The three variables below hold the state of the session. Claude Code runs
+// one instance of this module per session process, so the state lives at the
+// module level. The plugin store that Claude Code offers (`$.store`) keeps
+// its values after the process ends, and a handover for a turn that no
+// longer runs must not outlive the process.
+
 // The name that the model calls, `mcp__compact-tool__compact`: Claude Code
 // adds the prefix to the name given at registration. It is set at session
 // start for the whole session.
@@ -49,36 +51,56 @@ async function handBackToPerson($: EngineInterface, h: Handover, reason: string)
 }
 
 /**
+ * Loads an empty conversation in place of the current one. Returns null when
+ * the conversation was replaced, or the reason it was not.
+ */
+async function emptyConversation($: EngineInterface): Promise<string | null> {
+  try {
+    const l = await $.session.load({ messages: [] })
+    // Another plugin's hook vetoed the load, and the old conversation stays.
+    return l.skip === undefined ? null : `the swap was vetoed: ${l.skip}`
+  } catch (err) {
+    return String(err)
+  }
+}
+
+/**
+ * Submits the handover as the next prompt. Returns null when the prompt was
+ * taken, or the reason it was not.
+ */
+async function submitHandover($: EngineInterface, h: Handover): Promise<string | null> {
+  try {
+    const r = await $.prompt.submit({ text: h.text })
+    return r.drop === undefined ? null : `the prompt was dropped: ${r.drop}`
+  } catch (err) {
+    return String(err)
+  }
+}
+
+/**
  * Replaces the conversation with the handover and submits the handover as
  * the next prompt. When either step does not happen, it hands the handover
  * back to the person instead.
  */
 async function swapToHandover($: EngineInterface, h: Handover): Promise<void> {
-  // The conversation is emptied before the handover is submitted, so the
-  // handover is the first message of the next turn. A step that does not
-  // happen ends the swap and hands the handover back to the person.
+  // The swap takes two calls to Claude Code, and the person gets the handover
+  // back from whichever of them does not happen.
   //
-  // 1. We load an empty conversation. Another plugin's hook may veto the load,
-  //    and then the old conversation stays, so we do not submit.
+  // 1. We load an empty conversation, so the handover is the first message of
+  //    the next turn. When the load does not happen, the old conversation
+  //    stays, and we do not submit.
   // 2. We submit the handover as the next prompt. Claude Code refuses a prompt
-  //    from a plugin while a stop by the person stands, and nothing tells the
-  //    plugin when the stop ends, so we do not retry.
+  //    from a plugin after the person pressed Esc to stop the session, until
+  //    the person types again. Nothing tells the plugin when that happens, so
+  //    we do not retry, and the person finds the handover in the prompt box.
 
   // 1. load an empty conversation
-  try {
-    const l = await $.session.load({ messages: [] })
-    if (l.skip !== undefined) return handBackToPerson($, h, `the swap was vetoed: ${l.skip}`)
-  } catch (err) {
-    return handBackToPerson($, h, String(err))
-  }
+  const notEmptied = await emptyConversation($)
+  if (notEmptied !== null) return handBackToPerson($, h, notEmptied)
 
   // 2. submit the handover
-  try {
-    const r = await $.prompt.submit({ text: h.text })
-    if (r.drop !== undefined) return handBackToPerson($, h, `the prompt was dropped: ${r.drop}`)
-  } catch (err) {
-    return handBackToPerson($, h, String(err))
-  }
+  const notSubmitted = await submitHandover($, h)
+  if (notSubmitted !== null) return handBackToPerson($, h, notSubmitted)
 }
 
 /** Registers the compact tool and the hooks that carry out its calls. */
@@ -110,6 +132,8 @@ export const register: Register = (on) => {
   // 2. record the running main turn
   on('turn.start', async (_$, e, next) => {
     const r = await next(e)
+    // The event carries the turn's id, so recording it after next(e) gives
+    // the same id as before it.
     runningTurnId = runningTurnAfterStart(e, runningTurnId)
     return r
   })
