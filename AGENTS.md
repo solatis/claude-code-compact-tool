@@ -23,8 +23,9 @@ starts the next turn from that handover.
 - `claude --plugin-dir .` runs a session with the plugin loaded from this
   checkout.
 
-The repository has no `package.json` and no `tsconfig.json`: the validator
-type-checks the module itself.
+The repository tracks no `package.json` and no `tsconfig.json`. The validator
+type-checks the module itself, and the `tsconfig.json` and
+`.claude-plugin/types/` that it writes stay out of git.
 
 ## Conventions
 
