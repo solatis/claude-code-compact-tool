@@ -1,8 +1,8 @@
 // The hooks module of compact-tool: registers the compact tool and carries
 // out its calls. The decisions live in handover.ts.
 
-import type { Register } from 'claude-code'
-import { mainTurnId, readHandover, type PendingHandover } from './handover'
+import type { EngineInterface, Register } from 'claude-code'
+import { handoverToSwap, mainTurnId, readHandover, type Handover, type PendingHandover } from './handover'
 
 /** What the model reads when it decides whether to call the tool. */
 const DESCRIPTION = [
@@ -30,6 +30,40 @@ let toolName: string | null = null
 let runningTurnId: string | null = null
 let pendingHandover: PendingHandover | null = null
 
+/** Shows the handover in a toast with the reason it did not start the next turn. */
+async function showHandover($: EngineInterface, h: Handover, reason: string): Promise<void> {
+  await $.ui.toast(`compact-tool could not start the next turn (${reason}). Paste the handover to go on:\n\n${h.text}`)
+}
+
+/**
+ * Replaces the conversation with the handover and submits the handover as
+ * the next prompt. When either step fails, it shows the reason and the
+ * handover in a toast and submits nothing.
+ */
+async function swapToHandover($: EngineInterface, h: Handover): Promise<void> {
+  // We empty the conversation and then submit the handover, so the next turn
+  // starts from the handover.
+  //
+  // 1. We load an empty conversation. This runs after the turn has ended,
+  //    because Claude Code refuses to swap the conversation while a turn runs.
+  // 2. We submit the handover as the next prompt, which Claude Code runs once
+  //    the session is idle. Claude Code drops a prompt of a plugin while it
+  //    holds the input for the person, as after the person stopped the
+  //    session, and nothing tells the plugin when that ends, so we do not
+  //    retry.
+
+  // 1. load an empty conversation
+  try {
+    await $.session.load({ messages: [] })
+  } catch (err) {
+    return showHandover($, h, String(err))
+  }
+
+  // 2. submit the handover
+  const r = await $.prompt.submit({ text: h.text })
+  if (r.drop !== undefined) return showHandover($, h, `the prompt was dropped: ${String(r.drop)}`)
+}
+
 /** Registers the compact tool and the hooks that carry out its calls. */
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
@@ -49,11 +83,28 @@ export const register: Register = (on) => {
     return next(e)
   })
 
-  on('tool.call', async (_$, e, next) => {
+  on('tool.call', async ($, e, next) => {
     if (e.tool !== toolName) return next(e)
     const d = readHandover(e, runningTurnId)
     if ('deny' in d) return d
+    // The handover is stored before the abort, so the turn.complete hook that
+    // the abort brings finds it.
     pendingHandover = d
+    await $.turn.abort({ turnId: d.turnId })
+    // The abort stops the turn, so the model may never read this result.
     return { result: 'The handover is stored. This turn ends now, and the handover replaces the conversation.' }
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    const r = await next(e)
+    const h = handoverToSwap(pendingHandover, e)
+    if (e.turnId === runningTurnId) runningTurnId = null
+    if (h !== null) {
+      pendingHandover = null
+      // Not awaited: Claude Code runs the submitted prompt once the session is
+      // idle, and it is not idle while this hook runs.
+      void swapToHandover($, h)
+    }
+    return r
   })
 }

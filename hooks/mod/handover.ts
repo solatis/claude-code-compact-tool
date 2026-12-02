@@ -52,3 +52,13 @@ export function readHandover(
   }
   return { handover: { text: e.handover } as Handover, turnId: runningTurnId }
 }
+
+/**
+ * Returns the handover to swap in when a turn ends, or null when no handover
+ * waits for that turn.
+ */
+export function handoverToSwap(p: PendingHandover | null, e: { turnId: string }): Handover | null {
+  // Only the end of the turn that the handover was stored in swaps, so the
+  // end of a subagent's turn inside it does not.
+  return p !== null && p.turnId === e.turnId ? p.handover : null
+}

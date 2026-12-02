@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'claude-code/testing'
-import { mainTurnId, readHandover } from './handover'
+import { handoverToSwap, mainTurnId, readHandover, type PendingHandover } from './handover'
 
 describe('mainTurnId', () => {
   test('keeps the id of a main turn', () => {
@@ -30,4 +30,20 @@ describe('readHandover', () => {
       expect('deny' in readHandover(row.input, row.runningTurnId)).toBe(true)
     })
   }
+})
+
+describe('handoverToSwap', () => {
+  const p = readHandover({ handover: 'run step 2' }, 't1') as PendingHandover
+
+  test('returns the handover at the end of the turn it was stored in', () => {
+    expect(handoverToSwap(p, { turnId: 't1' })).toEqual({ text: 'run step 2' })
+  })
+
+  test('returns nothing at the end of another turn', () => {
+    expect(handoverToSwap(p, { turnId: 't2' })).toBe(null)
+  })
+
+  test('returns nothing when no handover waits', () => {
+    expect(handoverToSwap(null, { turnId: 't1' })).toBe(null)
+  })
 })
