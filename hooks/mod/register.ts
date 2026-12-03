@@ -1,4 +1,4 @@
-// This hooks module registers the compact tool and carries out its calls.
+// This hooks module registers the handover tool and carries out its calls.
 // The decisions live in handover.ts.
 
 import type { EngineInterface, Register } from 'claude-code'
@@ -6,7 +6,7 @@ import { handoverToSwap, readHandover, runningTurnAfterEnd, runningTurnAfterStar
 
 /** The model reads this text when it decides whether to call the tool. */
 const DESCRIPTION = [
-  'Compacts the conversation: replaces the whole conversation with the handover you write, and the next turn starts from the handover.',
+  'Hands over to a fresh conversation: replaces the whole conversation with the handover you write, and the next turn starts from it.',
   'Write into the handover everything the next turn needs, and the step it runs next.',
   'Call this tool alone, as the last action of your response, because the call ends the turn.',
   'It works only in the main conversation, not in a subagent.',
@@ -30,7 +30,7 @@ const INPUT_SCHEMA = {
 // its values after the process ends, and a handover for a turn that no
 // longer runs must not outlive the process.
 
-// Holds the name that the model calls, `mcp__compact-tool__compact`, because
+// Holds the name that the model calls, `mcp__handover__handover`, because
 // Claude Code adds a prefix to the name given at registration. It is set at
 // session start for the whole session.
 let toolName: string | null = null
@@ -50,7 +50,7 @@ async function handBackToPerson($: EngineInterface, h: Handover, reason: string)
   const f = await $.prompt.fill({ text: h.text })
   // The box refuses the text while a dialog holds the keys.
   const where = f.isFilled ? 'The handover is in the prompt box.' : `The handover:\n\n${h.text}`
-  await $.ui.toast(`compact-tool could not start the next turn (${reason}). ${where}`)
+  await $.ui.toast(`handover could not start the next turn (${reason}). ${where}`)
 }
 
 /**
@@ -106,7 +106,7 @@ async function swapToHandover($: EngineInterface, h: Handover): Promise<void> {
   if (notSubmitted !== null) return handBackToPerson($, h, notSubmitted)
 }
 
-/** Registers the compact tool and the hooks that carry out its calls. */
+/** Registers the handover tool and the hooks that carry out its calls. */
 export const register: Register = (on) => {
   // The four hooks hand state to each other across one turn.
   //
@@ -127,7 +127,7 @@ export const register: Register = (on) => {
     if ((await $.session.surfaces()).includes('terminal')) {
       // Claude Code accepts a registration only once next() has started the
       // session.
-      const t = await $.tool.register({ name: 'compact', description: DESCRIPTION, inputSchema: INPUT_SCHEMA })
+      const t = await $.tool.register({ name: 'handover', description: DESCRIPTION, inputSchema: INPUT_SCHEMA })
       toolName = t.tool
     }
     return r
@@ -144,7 +144,7 @@ export const register: Register = (on) => {
 
   // 3. store the handover and abort the turn
   on('tool.call', async ($, e, next) => {
-    // This hook answers a call of the compact tool itself and passes no such
+    // This hook answers a call of the handover tool itself and passes no such
     // call on. Nothing beneath this hook knows the tool, and Claude Code fails
     // a call of a registered tool that no hook answers.
     if (e.tool !== toolName) return next(e)
@@ -159,7 +159,7 @@ export const register: Register = (on) => {
       // Without the abort the turn goes on, so the stored handover would
       // replace the conversation at a turn end that the model did not ask for.
       pendingHandover = null
-      return { deny: `The compact tool could not end this turn: ${String(err)}` }
+      return { deny: `The handover tool could not end this turn: ${String(err)}` }
     }
     // Claude Code records this result for the call, but the model takes no
     // further step in this turn, because the abort ended it.
@@ -177,7 +177,7 @@ export const register: Register = (on) => {
       // once the next turn has started, and that turn starts after this hook
       // returns. A failure to hand the handover back still reaches the person
       // as a toast.
-      void swapToHandover($, h).catch((err) => $.ui.toast(`compact-tool lost the handover: ${String(err)}`))
+      void swapToHandover($, h).catch((err) => $.ui.toast(`handover lost the handover: ${String(err)}`))
     }
     return r
   })

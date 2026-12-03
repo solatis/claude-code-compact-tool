@@ -1,7 +1,7 @@
-# compact-tool
+# claude-code-handover
 
 A Claude Code plugin. Its hooks module, a TypeScript file that Claude Code
-loads into a session to hook its events, registers the `compact` tool. The
+loads into a session to hook its events, registers the `handover` tool. The
 tool replaces the conversation with a handover prompt that Claude writes, and
 starts the next turn from that handover. This replacement is called the swap.
 

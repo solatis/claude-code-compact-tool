@@ -1,4 +1,4 @@
-// Decides what a call of the compact tool does, from the events the hooks
+// Decides what a call of the handover tool does, from the events the hooks
 // module passes in. Nothing here talks to Claude Code. A main turn is a turn
 // of the main conversation, not of a subagent, and the tool ends it with an
 // abort when it stores a handover.
@@ -45,7 +45,7 @@ export function runningTurnAfterEnd(e: { turnId: string }, running: string | nul
 }
 
 /**
- * Decides what a call of the compact tool does. It stores the handover with
+ * Decides what a call of the handover tool does. It stores the handover with
  * the id of the turn that the call ends, or refuses the call. It refuses a
  * call from a subagent, a call while no main turn is known, a second call in
  * a turn that already stored a handover, and a handover with no text. The
@@ -59,12 +59,12 @@ export function readHandover(
   // The swap empties the main conversation, so a call from a subagent would
   // discard the conversation of its parent.
   if (inSubagent(e)) {
-    return { deny: 'The compact tool works only in the main conversation, not in a subagent.' }
+    return { deny: 'The handover tool works only in the main conversation, not in a subagent.' }
   }
   // The abort names the running turn, and its id is unknown when the plugin
   // loaded after the turn began.
   if (runningTurnId === null) {
-    return { deny: 'The compact tool loaded after this turn began, so it cannot end this turn. Call it again in a later turn.' }
+    return { deny: 'The handover tool loaded after this turn began, so it cannot end this turn. Call it again in a later turn.' }
   }
   // A response of the model may hold several calls of the tool. The first
   // call already told the model that its handover is stored, so a second call

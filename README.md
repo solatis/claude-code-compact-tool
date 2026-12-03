@@ -1,7 +1,7 @@
-# compact-tool
+# claude-code-handover
 
-A Claude Code plugin that lets Claude compact its own conversation at a moment
-a workflow chooses. Claude calls the `compact` tool with a handover prompt
+A Claude Code plugin that lets Claude hand over its conversation at a moment
+a workflow chooses. Claude calls the `handover` tool with a prompt
 that it writes itself. The tool ends the turn, replaces the whole conversation
 with nothing, and submits the handover as the next prompt. The next turn
 starts at once from the handover, without anyone typing.
@@ -12,8 +12,8 @@ keeps working as before.
 ## Install
 
 ```
-/plugin marketplace add solatis/claude-code-compact-tool
-/plugin install compact-tool@compact-tool
+/plugin marketplace add solatis/claude-code-handover
+/plugin install handover@handover
 ```
 
 It needs a Claude Code that loads hooks modules, the TypeScript files with
@@ -22,7 +22,7 @@ which a plugin hooks the events of a session. It was checked on Claude Code
 
 ## Use
 
-Claude Code names the tool `mcp__compact-tool__compact`. It takes one input,
+Claude Code names the tool `mcp__handover__handover`. It takes one input,
 `handover`: the prompt that the next turn starts from. Nothing else of the
 conversation survives, so the handover holds everything the next turn needs
 and says which step to run next.
@@ -30,7 +30,7 @@ and says which step to run next.
 A workflow asks for it in its own instructions, for example at the end of a
 stage:
 
-> Call the compact tool with a handover that holds the decisions of this
+> Call the handover tool with a handover that holds the decisions of this
 > stage, the paths of the files it wrote, and the instruction to run
 > `step.py next` at once.
 
