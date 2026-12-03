@@ -6,7 +6,7 @@ import { handoverToSwap, readHandover, runningTurnAfterEnd, runningTurnAfterStar
 
 /** The model reads this text when it decides whether to call the tool. */
 const DESCRIPTION = [
-  'Hands over to a fresh conversation: replaces the whole conversation with the handover you write, and the next turn starts from it.',
+  'Hand over to a fresh conversation by replacing the current conversation with the handover you write. The next turn starts from that handover.',
   'Write into the handover everything the next turn needs, and the step it runs next.',
   'Call this tool alone, as the last action of your response, because the call ends the turn.',
   'It works only in the main conversation, not in a subagent.',
@@ -30,9 +30,8 @@ const INPUT_SCHEMA = {
 // its values after the process ends, and a handover for a turn that no
 // longer runs must not outlive the process.
 
-// Holds the name that the model calls, `mcp__handover__handover`, because
-// Claude Code adds a prefix to the name given at registration. It is set at
-// session start for the whole session.
+// Claude Code prefixes the registered name to form `mcp__handover__handover`.
+// toolName holds that name for the session after session.start.
 let toolName: string | null = null
 // Holds the id of the running main turn, from its start to its end.
 let runningTurnId: string | null = null

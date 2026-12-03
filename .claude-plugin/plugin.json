@@ -1,7 +1,7 @@
 {
   "name": "handover",
   "version": "0.1.0",
-  "description": "Gives Claude a handover tool: Claude writes the prompt that replaces the conversation, so a long workflow continues in a fresh context at a moment it chooses.",
+  "description": "Claude writes a handover prompt that replaces the conversation. A long workflow continues in a fresh context when it chooses.",
   "author": { "name": "Leon Mergen", "url": "https://github.com/solatis" },
   "repository": "https://github.com/solatis/claude-code-handover",
   "license": "MIT",

@@ -1,6 +1,6 @@
 # claude-code-handover
 
-A Claude Code plugin that lets Claude hand over its conversation at a moment
+This Claude Code plugin lets Claude hand over its conversation at a moment
 a workflow chooses. Claude calls the `handover` tool with a prompt
 that it writes itself. The tool ends the turn, replaces the whole conversation
 with nothing, and submits the handover as the next prompt. The next turn

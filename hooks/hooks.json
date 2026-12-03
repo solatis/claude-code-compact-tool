@@ -1,4 +1,4 @@
 {
-  "description": "handover: registers the handover tool, which replaces the conversation with a prompt that Claude writes.",
+  "description": "The hooks module registers a handover tool that replaces the conversation with a prompt Claude writes.",
   "modules": ["./mod/register.ts"]
 }

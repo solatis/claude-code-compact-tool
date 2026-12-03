@@ -5,7 +5,7 @@
     "url": "https://github.com/solatis"
   },
   "metadata": {
-    "description": "The handover plugin for Claude Code."
+    "description": "Claude hands over to a fresh conversation with a prompt it writes."
   },
   "plugins": [
     {

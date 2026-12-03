@@ -1,4 +1,4 @@
-// Decides what a call of the handover tool does, from the events the hooks
+// This module decides what a call of the handover tool does, from the events the hooks
 // module passes in. Nothing here talks to Claude Code. A main turn is a turn
 // of the main conversation, not of a subagent, and the tool ends it with an
 // abort when it stores a handover.
@@ -45,11 +45,8 @@ export function runningTurnAfterEnd(e: { turnId: string }, running: string | nul
 }
 
 /**
- * Decides what a call of the handover tool does. It stores the handover with
- * the id of the turn that the call ends, or refuses the call. It refuses a
- * call from a subagent, a call while no main turn is known, a second call in
- * a turn that already stored a handover, and a handover with no text. The
- * model reads the refusal of the first check that fails.
+ * Decides whether a call of the handover tool can end the running turn.
+ * Returns a pending handover tied to that turn or a refusal the model reads.
  */
 export function readHandover(
   e: { agentId?: string; handover?: unknown },
